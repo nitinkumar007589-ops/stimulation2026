@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Stimulation 2026 - Driving Game</title>
+<style>
+    /* General styling */
+    * {margin:0; padding:0; box-sizing:border-box;}
+    body {background:#87CEEB; font-family:sans-serif; overflow:hidden;}
+    canvas {display:block; margin:0 auto; background:#444;}
+
+    /* Game UI */
+    #ui {
+        position: absolute;
+        top: 10px; left: 50%;
+        transform: translateX(-50%);
+        color: #fff;
+        font-size: 18px;
+        text-align: center;
+        z-index: 10;
+        text-shadow: 1px 1px 4px black;
+    }
+
+    #vehicleSelect {
+        margin-top: 5px;
+        font-size: 16px;
+        padding: 5px;
+    }
+
+</style>
+</head>
+<body>
+<div id="ui">
+    <div>Stimulation 2026 - Driving Game | Owner: NITIN.k</div>
+    <div>Score: <span id="score">0</span></div>
+    <div>
+        Vehicle:
+        <select id="vehicleSelect">
+            <option value="car">Car 🚗</option>
+            <option value="bike">Bike 🏍️</option>
+            <option value="truck">Truck 🚚</option>
+        </select>
+    </div>
+    <div>Controls: Arrow Keys ⬅️⬆️➡️⬇️</div>
+</div>
+<canvas id="gameCanvas" width="800" height="600"></canvas>
+
+<script>
+/* =======================
+   STIMULATION 2026 GAME
+   ======================= */
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+let score = 0;
+let keys = {};
+let obstacles = [];
+let gameSpeed = 5;
+
+// Vehicle data
+const vehicles = {
+    car: {color:'#FF0000', width:50, height:100, speed:7},
+    bike: {color:'#00FF00', width:30, height:60, speed:10},
+    truck: {color:'#FFA500', width:70, height:140, speed:4},
+};
+
+let vehicleType = 'car';
+let player = {
+    x: canvas.width/2 - 25,
+    y: canvas.height - 150,
+    width: vehicles[vehicleType].width,
+    height: vehicles[vehicleType].height,
+    speed: vehicles[vehicleType].speed,
+    color: vehicles[vehicleType].color
+};
+
+// Change vehicle
+document.getElementById('vehicleSelect').addEventListener('change', (e) => {
+    vehicleType = e.target.value;
+    player.width = vehicles[vehicleType].width;
+    player.height = vehicles[vehicleType].height;
+    player.speed = vehicles[vehicleType].speed;
+    player.color = vehicles[vehicleType].color;
+});
+
+// Key listeners
+document.addEventListener('keydown', (e) => keys[e.key] = true);
+document.addEventListener('keyup', (e) => keys[e.key] = false);
+
+// Obstacle generator
+function spawnObstacle() {
+    const type = Math.random() < 0.5 ? 'car' : 'truck';
+    const width = vehicles[type].width;
+    const height = vehicles[type].height;
+    const x = Math.random() * (canvas.width - width);
+    const y = -height;
+    const speed = gameSpeed + Math.random()*3;
+    obstacles.push({x, y, width, height, color: vehicles[type].color, speed});
+}
+
+// Collision detection
+function checkCollision(a, b) {
+    return !(a.x > b.x + b.width || a.x + a.width < b.x ||
+             a.y > b.y + b.height || a.y + a.height < b.y);
+}
+
+// Game loop
+function update() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Move player
+    if(keys['ArrowLeft'] && player.x > 0) player.x -= player.speed;
+    if(keys['ArrowRight'] && player.x + player.width < canvas.width) player.x += player.speed;
+    if(keys['ArrowUp'] && player.y > 0) player.y -= player.speed;
+    if(keys['ArrowDown'] && player.y + player.height < canvas.height) player.y += player.speed;
+
+    // Draw player
+    ctx.fillStyle = player.color;
+    ctx.fillRect(player.x, player.y, player.width, player.height);
+
+    // Spawn obstacles randomly
+    if(Math.random() < 0.02) spawnObstacle();
+
+    // Move obstacles
+    for(let i=obstacles.length-1; i>=0; i--){
+        let ob = obstacles[i];
+        ob.y += ob.speed;
+        ctx.fillStyle = ob.color;
+        ctx.fillRect(ob.x, ob.y, ob.width, ob.height);
+
+        // Check collision
+        if(checkCollision(player, ob)){
+            alert("Game Over! Score: " + score);
+            score = 0;
+            obstacles = [];
+        }
+
+        // Remove off-screen obstacles
+        if(ob.y > canvas.height) {
+            obstacles.splice(i, 1);
+            score++;
+            document.getElementById('score').innerText = score;
+        }
+    }
+
+    requestAnimationFrame(update);
+}
+
+// Start game
+update();
+</script>
+</body>
+</html>
